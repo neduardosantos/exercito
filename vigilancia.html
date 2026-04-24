@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIGILÂNCIA // EXÉRCITO DO EDUARDO — SATÉLITE TÁTICO</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --green: #00ff41;
+    --green-dim: #00a82b;
+    --green-dark: #003310;
+    --amber: #ffb400;
+    --red: #ff2200;
+    --blue: #00aaff;
+    --bg: #020d04;
+    --panel: rgba(0,255,65,0.04);
+    --border: rgba(0,255,65,0.2);
+    --border-strong: rgba(0,255,65,0.55);
+    --text: #b8ffcb;
+    --text-dim: #4d8a5a;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+    --header-h: 58px;
+    --sidebar-w: 300px;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    cursor: default;
+  }
+
+  /* SCANLINES */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--header-h);
+    z-index: 2000;
+    background: rgba(2,13,4,0.97);
+    border-bottom: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    padding: 0 1.2rem;
+    gap: 1.2rem;
+    backdrop-filter: blur(8px);
+  }
+
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .back-btn:hover { color: var(--green); border-color: var(--green); }
+
+  .header-sep {
+    width: 1px;
+    height: 32px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .header-title-block {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8rem;
+  }
+
+  .header-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.25em;
+    color: var(--green);
+    text-transform: uppercase;
+  }
+
+  .header-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 1.4rem;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--red);
+    border: 1px solid rgba(255,34,0,0.4);
+    padding: 4px 10px;
+    animation: live-pulse 1.5s infinite;
+  }
+
+  @keyframes live-pulse {
+    0%,100% { border-color: rgba(255,34,0,0.4); }
+    50% { border-color: rgba(255,34,0,0.9); }
+  }
+
+  .live-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--red);
+    animation: pulse-dot 1.2s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%,100% { opacity:1; }
+    50% { opacity:0.3; }
+  }
+
+  .header-clock {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--green);
+  }
+
+  .threat-level {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--amber);
+  }
+
+  .threat-bars {
+    display: flex;
+    gap: 2px;
+  }
+
+  .threat-bar {
+    width: 4px;
+    height: 14px;
+    background: rgba(255,180,0,0.15);
+    border: 1px solid rgba(255,180,0,0.3);
+  }
+
+  .threat-bar.active { background: var(--amber); }
+
+  /* ── MAP ── */
+  #map {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    right: var(--sidebar-w);
+    bottom: 0;
+    z-index: 1;
+  }
+
+  /* MAP OVERLAY ELEMENTS */
+  .map-overlay-tl, .map-overlay-tr, .map-overlay-bl, .map-overlay-br {
+    position: fixed;
+    z-index: 500;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: rgba(0,255,65,0.7);
+    pointer-events: none;
+  }
+
+  .map-overlay-tl { top: calc(var(--header-h) + 12px); left: 12px; }
+  .map-overlay-tr { top: calc(var(--header-h) + 12px); right: calc(var(--sidebar-w) + 12px); text-align: right; }
+  .map-overlay-bl { bottom: 12px; left: 12px; }
+  .map-overlay-br { bottom: 12px; right: calc(var(--sidebar-w) + 12px); text-align: right; }
+
+  .map-corner {
+    position: fixed;
+    z-index: 500;
+    pointer-events: none;
+  }
+
+  /* corner brackets */
+  .corner-tl { top: calc(var(--header-h) + 8px); left: 8px; border-top: 1px solid var(--green); border-left: 1px solid var(--green); width: 20px; height: 20px; opacity: 0.5; }
+  .corner-tr { top: calc(var(--header-h) + 8px); right: calc(var(--sidebar-w) + 8px); border-top: 1px solid var(--green); border-right: 1px solid var(--green); width: 20px; height: 20px; opacity: 0.5; }
+  .corner-bl { bottom: 8px; left: 8px; border-bottom: 1px solid var(--green); border-left: 1px solid var(--green); width: 20px; height: 20px; opacity: 0.5; }
+  .corner-br { bottom: 8px; right: calc(var(--sidebar-w) + 8px); border-bottom: 1px solid var(--green); border-right: 1px solid var(--green); width: 20px; height: 20px; opacity: 0.5; }
+
+  /* crosshair center */
+  .map-crosshair {
+    position: fixed;
+    top: 50%;
+    left: calc((100% - var(--sidebar-w)) / 2);
+    transform: translate(-50%, -50%);
+    z-index: 500;
+    pointer-events: none;
+    width: 32px;
+    height: 32px;
+  }
+
+  .map-crosshair::before, .map-crosshair::after {
+    content: '';
+    position: absolute;
+    background: rgba(0,255,65,0.3);
+  }
+
+  .map-crosshair::before { width: 100%; height: 1px; top: 50%; left: 0; }
+  .map-crosshair::after  { width: 1px; height: 100%; left: 50%; top: 0; }
+
+  /* Leaflet overrides */
+  .leaflet-container { background: #0a0a0a; }
+  .leaflet-control-zoom { display: none; }
+  .leaflet-control-attribution { display: none; }
+
+  /* Custom marker styles */
+  .enemy-marker {
+    position: relative;
+    width: 16px;
+    height: 16px;
+  }
+
+  .enemy-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,34,0,0.6);
+    animation: enemy-ring-pulse 2s infinite;
+  }
+
+  @keyframes enemy-ring-pulse {
+    0% { transform: scale(0.8); opacity:1; }
+    100% { transform: scale(2); opacity:0; }
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    position: fixed;
+    top: var(--header-h);
+    right: 0;
+    width: var(--sidebar-w);
+    bottom: 0;
+    z-index: 1000;
+    background: rgba(2,13,4,0.97);
+    border-left: 1px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    border-bottom: 1px solid var(--border);
+    padding: 1rem;
+    flex-shrink: 0;
+  }
+
+  .sidebar-section-title {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sidebar-section-title span {
+    font-size: 8px;
+    color: var(--green);
+    border: 1px solid rgba(0,255,65,0.3);
+    padding: 2px 6px;
+  }
+
+  /* Threat count boxes */
+  .threat-boxes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .tbox {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    position: relative;
+    background: var(--panel);
+  }
+
+  .tbox::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    height: 2px;
+    width: 40%;
+  }
+
+  .tbox.red::before { background: var(--red); }
+  .tbox.amber::before { background: var(--amber); }
+  .tbox.blue::before { background: var(--blue); }
+  .tbox.green::before { background: var(--green); }
+
+  .tbox-num {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+
+  .tbox.red .tbox-num { color: var(--red); }
+  .tbox.amber .tbox-num { color: var(--amber); }
+  .tbox.blue .tbox-num { color: var(--blue); }
+  .tbox.green .tbox-num { color: var(--green); }
+
+  .tbox-label {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+
+  /* Filter buttons */
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .filter-btn.active { border-color: var(--green); color: var(--green); background: rgba(0,255,65,0.08); }
+  .filter-btn:hover { border-color: var(--green); color: var(--green); }
+
+  /* Event log */
+  #event-log {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,255,65,0.2) transparent;
+  }
+
+  #event-log::-webkit-scrollbar { width: 3px; }
+  #event-log::-webkit-scrollbar-track { background: transparent; }
+  #event-log::-webkit-scrollbar-thumb { background: rgba(0,255,65,0.2); border-radius: 2px; }
+
+  .event-item {
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid rgba(0,255,65,0.06);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .event-item:hover { background: rgba(0,255,65,0.04); }
+
+  .event-item.new { animation: new-event 1s ease; }
+
+  @keyframes new-event {
+    0% { background: rgba(255,34,0,0.15); }
+    100% { background: transparent; }
+  }
+
+  .event-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .event-type {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    padding: 2px 6px;
+    border: 1px solid;
+    text-transform: uppercase;
+  }
+
+  .type-critical { border-color: var(--red); color: var(--red); }
+  .type-warning { border-color: var(--amber); color: var(--amber); }
+  .type-info { border-color: var(--blue); color: var(--blue); }
+  .type-cleared { border-color: var(--text-dim); color: var(--text-dim); }
+
+  .event-time {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    color: var(--text-dim);
+    margin-left: auto;
+  }
+
+  .event-desc {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .event-coords {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+
+  /* Sidebar bottom */
+  .sidebar-bottom {
+    padding: 0.8rem 1rem;
+    border-top: 1px solid var(--border);
+    background: rgba(0,0,0,0.3);
+    flex-shrink: 0;
+  }
+
+  .coord-display {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .coord-display span { color: var(--green); }
+
+  /* Zoom display */
+  .zoom-display {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-dim);
+  }
+
+  .zoom-bar-track {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    position: relative;
+  }
+
+  .zoom-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--green);
+    transition: width 0.3s;
+  }
+
+  /* SCAN LINE across map */
+  .scan-line {
+    position: fixed;
+    left: 0;
+    right: var(--sidebar-w);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0,255,65,0.3), transparent);
+    top: var(--header-h);
+    z-index: 600;
+    pointer-events: none;
+    animation: scan-sweep 6s linear infinite;
+  }
+
+  @keyframes scan-sweep {
+    0%  { top: var(--header-h); opacity: 0; }
+    3%  { opacity: 1; }
+    97% { opacity: 1; }
+    100% { top: 100vh; opacity: 0; }
+  }
+
+  /* SELECTED TARGET PANEL */
+  #target-panel {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    z-index: 800;
+    width: 260px;
+    background: rgba(2,13,4,0.95);
+    border: 1px solid var(--border-strong);
+    display: none;
+    backdrop-filter: blur(6px);
+  }
+
+  #target-panel.visible { display: block; animation: panel-in 0.2s ease; }
+
+  @keyframes panel-in {
+    from { opacity:0; transform: translateY(8px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+
+  .tp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,34,0,0.06);
+  }
+
+  .tp-title {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--red);
+    text-transform: uppercase;
+  }
+
+  .tp-close {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    padding: 0 2px;
+    transition: color 0.2s;
+  }
+
+  .tp-close:hover { color: var(--red); }
+
+  .tp-body {
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 2;
+    color: var(--text-dim);
+  }
+
+  .tp-row { display: flex; justify-content: space-between; }
+  .tp-val { color: var(--text); }
+  .tp-val.red { color: var(--red); }
+  .tp-val.amber { color: var(--amber); }
+  .tp-val.green { color: var(--green); }
+</style>
+</head>
+<body>
+
+<!-- SCAN LINE -->
+<div class="scan-line"></div>
+
+<!-- HEADER -->
+<header>
+  <a href="exercito-eduardo.html" class="back-btn">← EDE BASE</a>
+  <div class="header-sep"></div>
+  <div class="header-title-block">
+    <div class="header-title">VIGILÂNCIA</div>
+    <div class="header-sub">SATÉLITE TÁTICO // MONITORAMENTO INIMIGO</div>
+  </div>
+
+  <div class="header-right">
+    <div class="threat-level">
+      AMEAÇA
+      <div class="threat-bars">
+        <div class="threat-bar active"></div>
+        <div class="threat-bar active"></div>
+        <div class="threat-bar active" style="background:var(--amber);"></div>
+        <div class="threat-bar"></div>
+        <div class="threat-bar"></div>
+      </div>
+      BETA
+    </div>
+    <div class="live-badge"><div class="live-dot"></div>AO VIVO</div>
+    <div class="header-clock" id="hclock">--:--:--</div>
+  </div>
+</header>
+
+<!-- MAP CORNER DECORATIONS -->
+<div class="map-corner corner-tl"></div>
+<div class="map-corner corner-tr"></div>
+<div class="map-corner corner-bl"></div>
+<div class="map-corner corner-br"></div>
+
+<!-- MAP OVERLAYS -->
+<div class="map-overlay-tl">
+  CÂMERA: SAT-EDE-07<br>
+  ÓRBITA: 482 KM<br>
+  INCLINAÇÃO: 98.4°<br>
+  MODO: <span style="color:var(--green);">INFRAVERMELHO</span>
+</div>
+
+<div class="map-overlay-tr">
+  COBERTURA: ATIVA<br>
+  RESOLUÇÃO: 0.5m/px<br>
+  ATUALIZAÇÃO: 3s<br>
+  CRIPTOGRAFIA: <span style="color:var(--green);">AES-512</span>
+</div>
+
+<div class="map-overlay-bl" id="ol-bl">
+  LAT: --<br>
+  LNG: --<br>
+  ZOOM: --
+</div>
+
+<div class="map-overlay-br" id="ol-br">
+  AMEAÇAS RASTREADAS: <span style="color:var(--red);" id="ot-count">0</span><br>
+  ÚLTIMA ATUALIZAÇÃO: <span id="ot-time">--:--</span>
+</div>
+
+<!-- MAP -->
+<div id="map"></div>
+
+<!-- CROSSHAIR -->
+<div class="map-crosshair"></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <!-- Stats -->
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">SITUAÇÃO ATUAL <span id="update-badge">LIVE</span></div>
+    <div class="threat-boxes">
+      <div class="tbox red">
+        <div class="tbox-num" id="cnt-critical">0</div>
+        <div class="tbox-label">CRÍTICO</div>
+      </div>
+      <div class="tbox amber">
+        <div class="tbox-num" id="cnt-warning">0</div>
+        <div class="tbox-label">ALERTA</div>
+      </div>
+      <div class="tbox blue">
+        <div class="tbox-num" id="cnt-tracked">0</div>
+        <div class="tbox-label">RASTREADO</div>
+      </div>
+      <div class="tbox green">
+        <div class="tbox-num" id="cnt-neutralized">0</div>
+        <div class="tbox-label">NEUTRALIZADO</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">FILTROS DE VISUALIZAÇÃO</div>
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="toggleFilter(this,'all')">TODOS</button>
+      <button class="filter-btn" onclick="toggleFilter(this,'tropa')">TROPA</button>
+      <button class="filter-btn" onclick="toggleFilter(this,'veiculo')">VEÍCULO</button>
+      <button class="filter-btn" onclick="toggleFilter(this,'aéreo')">AÉREO</button>
+      <button class="filter-btn" onclick="toggleFilter(this,'naval')">NAVAL</button>
+    </div>
+  </div>
+
+  <!-- Events -->
+  <div class="sidebar-section" style="padding-bottom:0.5rem; flex-shrink:0;">
+    <div class="sidebar-section-title">LOG DE DETECÇÕES <span id="new-count">0 NOVOS</span></div>
+  </div>
+
+  <div id="event-log"></div>
+
+  <!-- Bottom coords -->
+  <div class="sidebar-bottom">
+    <div class="coord-display">
+      <div>LAT <span id="sb-lat">--</span></div>
+      <div>LNG <span id="sb-lng">--</span></div>
+      <div>ALT <span>N/A</span></div>
+    </div>
+    <div class="zoom-display">
+      ZOOM
+      <div class="zoom-bar-track">
+        <div class="zoom-bar-fill" id="zoom-fill" style="width:50%"></div>
+      </div>
+      <span id="zoom-val">--</span>
+    </div>
+  </div>
+</div>
+
+<!-- TARGET PANEL -->
+<div id="target-panel">
+  <div class="tp-header">
+    <div class="tp-title">ALVO SELECIONADO</div>
+    <button class="tp-close" onclick="closeTarget()">✕</button>
+  </div>
+  <div class="tp-body" id="tp-body"></div>
+</div>
+
+<script>
+// ── CLOCK ──
+function updateClock() {
+  const n = new Date();
+  document.getElementById('hclock').textContent =
+    n.toLocaleTimeString('pt-BR');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── MAP INIT ──
+const map = L.map('map', {
+  center: [-15.78, -47.93],
+  zoom: 6,
+  zoomControl: false,
+  attributionControl: false
+});
+
+// Satellite tiles (Esri World Imagery - no API key needed)
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19,
+  attribution: ''
+}).addTo(map);
+
+// Green overlay tint
+const svgOverlay = `<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'><rect width='1' height='1' fill='rgba(0,30,5,0.25)'/></svg>`;
+const overlayUrl = 'data:image/svg+xml;base64,' + btoa(svgOverlay);
+
+// Map events
+map.on('mousemove', e => {
+  const lat = e.latlng.lat.toFixed(4);
+  const lng = e.latlng.lng.toFixed(4);
+  document.getElementById('sb-lat').textContent = lat;
+  document.getElementById('sb-lng').textContent = lng;
+  document.getElementById('ol-bl').innerHTML =
+    `LAT: ${lat}<br>LNG: ${lng}<br>ZOOM: ${map.getZoom()}`;
+});
+
+map.on('zoom', () => {
+  const z = map.getZoom();
+  document.getElementById('zoom-val').textContent = z;
+  document.getElementById('zoom-fill').style.width = ((z - 2) / 17 * 100).toFixed(0) + '%';
+  document.getElementById('ol-bl').innerHTML = document.getElementById('ol-bl').innerHTML
+    .replace(/ZOOM: \d+/, 'ZOOM: ' + z);
+});
+
+// Trigger initial zoom display
+setTimeout(() => map.fire('zoom'), 100);
+
+// ── ENEMY TYPES ──
+const enemyTypes = ['TROPA', 'VEICULO', 'AÉREO', 'NAVAL'];
+const threatLevels = ['critical', 'warning', 'warning', 'info'];
+
+// ── CUSTOM ICONS ──
+function createEnemyIcon(type, threat) {
+  const color = threat === 'critical' ? '#ff2200' : threat === 'warning' ? '#ffb400' : '#00aaff';
+  const shapes = {
+    TROPA: `<circle cx="10" cy="10" r="6" fill="none" stroke="${color}" stroke-width="1.5"/>
+            <line x1="7" y1="10" x2="13" y2="10" stroke="${color}" stroke-width="1.5"/>
+            <line x1="10" y1="7" x2="10" y2="13" stroke="${color}" stroke-width="1.5"/>`,
+    VEICULO: `<rect x="3" y="6" width="14" height="8" fill="none" stroke="${color}" stroke-width="1.5" rx="1"/>
+              <circle cx="6" cy="14" r="2" fill="${color}"/>
+              <circle cx="14" cy="14" r="2" fill="${color}"/>`,
+    AÉREO: `<polygon points="10,2 18,16 10,12 2,16" fill="none" stroke="${color}" stroke-width="1.5"/>`,
+    NAVAL: `<path d="M3,14 Q10,4 17,14 L15,16 H5 Z" fill="none" stroke="${color}" stroke-width="1.5"/>`
+  };
+
+  return L.divIcon({
+    html: `
+      <div style="position:relative;width:20px;height:20px;">
+        <div style="position:absolute;inset:-8px;border-radius:50%;border:1px solid ${color};opacity:0.5;animation:enemy-ring-pulse 2s infinite;pointer-events:none;"></div>
+        <svg width="20" height="20" viewBox="0 0 20 20">${shapes[type] || shapes.TROPA}</svg>
+      </div>`,
+    className: '',
+    iconSize: [20, 20],
+    iconAnchor: [10, 10]
+  });
+}
+
+// ── ENEMY DATA ──
+const enemies = [
+  { id: 'EIN-001', lat: -12.5, lng: -45.3, type: 'TROPA', threat: 'critical', speed: 3.2, heading: 'SUL', qty: 120, status: 'EM MOVIMENTO' },
+  { id: 'EIN-002', lat: -20.1, lng: -44.8, type: 'VEICULO', threat: 'critical', speed: 58, heading: 'OESTE', qty: 8, status: 'EM AVANÇO' },
+  { id: 'EIN-003', lat: -8.9,  lng: -50.2, type: 'AÉREO',   threat: 'warning',  speed: 680, heading: 'LESTE', qty: 2, status: 'PATRULHA' },
+  { id: 'EIN-004', lat: -25.3, lng: -48.6, type: 'NAVAL',   threat: 'warning',  speed: 22, heading: 'NORTE', qty: 3, status: 'APROXIMANDO' },
+  { id: 'EIN-005', lat: -3.7,  lng: -60.1, type: 'TROPA',   threat: 'info',     speed: 2.1, heading: 'LESTE', qty: 45, status: 'ESTACIONADO' },
+  { id: 'EIN-006', lat: -16.5, lng: -39.2, type: 'VEICULO', threat: 'warning',  speed: 35, heading: 'NORTE', qty: 5, status: 'EM MOVIMENTO' },
+  { id: 'EIN-007', lat: -30.2, lng: -51.2, type: 'TROPA',   threat: 'critical', speed: 4.5, heading: 'NORTE', qty: 200, status: 'INFILTRAÇÃO' },
+  { id: 'EIN-008', lat: -10.2, lng: -37.5, type: 'AÉREO',   threat: 'info',     speed: 850, heading: 'OESTE', qty: 1, status: 'RECONHECIMENTO' },
+];
+
+// Movement direction vectors
+const directions = {
+  'SUL': [0.002, 0], 'NORTE': [-0.002, 0], 'LESTE': [0, 0.003], 'OESTE': [0, -0.003],
+  'ESTACIONADO': [0, 0]
+};
+
+const markers = {};
+const trails = {};
+const trailPolylines = {};
+
+enemies.forEach(e => {
+  const marker = L.marker([e.lat, e.lng], { icon: createEnemyIcon(e.type, e.threat) });
+  marker.on('click', () => showTarget(e));
+  marker.addTo(map);
+  markers[e.id] = { marker, data: e };
+  trails[e.id] = [[e.lat, e.lng]];
+
+  const color = e.threat === 'critical' ? '#ff2200' : e.threat === 'warning' ? '#ffb400' : '#00aaff';
+  trailPolylines[e.id] = L.polyline([[e.lat, e.lng]], {
+    color, weight: 1, opacity: 0.5, dashArray: '4 6'
+  }).addTo(map);
+});
+
+// Update enemy counts
+function updateCounts() {
+  const active = Object.values(markers).map(m => m.data);
+  document.getElementById('cnt-critical').textContent = active.filter(e => e.threat === 'critical').length;
+  document.getElementById('cnt-warning').textContent  = active.filter(e => e.threat === 'warning').length;
+  document.getElementById('cnt-tracked').textContent  = active.filter(e => e.threat === 'info').length;
+  document.getElementById('ot-count').textContent     = active.length;
+  const now = new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('ot-time').textContent = now;
+}
+
+// ── MOVE ENEMIES ──
+setInterval(() => {
+  enemies.forEach(e => {
+    if (e.status === 'ESTACIONADO') return;
+    const dir = directions[e.heading] || [0, 0];
+    const jitter = [(Math.random() - 0.5) * 0.0015, (Math.random() - 0.5) * 0.0015];
+    e.lat += dir[0] + jitter[0];
+    e.lng += dir[1] + jitter[1];
+
+    // Bounce in Brazil-ish bounds
+    if (e.lat < -34 || e.lat > 5)  { e.heading = e.lat < -34 ? 'NORTE' : 'SUL'; }
+    if (e.lng < -73 || e.lng > -34) { e.heading = e.lng < -73 ? 'LESTE' : 'OESTE'; }
+
+    markers[e.id].marker.setLatLng([e.lat, e.lng]);
+
+    trails[e.id].push([e.lat, e.lng]);
+    if (trails[e.id].length > 40) trails[e.id].shift();
+    trailPolylines[e.id].setLatLngs(trails[e.id]);
+  });
+  updateCounts();
+}, 2000);
+
+// Initial count
+updateCounts();
+
+// ── EVENT LOG ──
+const logEl = document.getElementById('event-log');
+let newCount = 0;
+
+const initialEvents = [
+  { type: 'critical', text: 'Coluna blindada detectada — Setor 7-Delta', id: 'EIN-002', time: '07:03', coords: '-20.1°, -44.8°' },
+  { type: 'critical', text: 'Infiltração de tropa pesada — Fronteira Sul', id: 'EIN-007', time: '07:18', coords: '-30.2°, -51.2°' },
+  { type: 'warning',  text: 'Aeronave não identificada em rota leste', id: 'EIN-003', time: '07:25', coords: '-8.9°, -50.2°' },
+  { type: 'warning',  text: 'Grupo naval se aproximando do litoral', id: 'EIN-004', time: '07:41', coords: '-25.3°, -48.6°' },
+  { type: 'info',     text: 'Tropa estacionada detectada — Amazônia', id: 'EIN-005', time: '07:52', coords: '-3.7°, -60.1°' },
+  { type: 'warning',  text: 'Veículos em movimento — Nordeste', id: 'EIN-006', time: '08:04', coords: '-16.5°, -39.2°' },
+];
+
+function addEvent(ev, prepend = false) {
+  const item = document.createElement('div');
+  item.className = 'event-item' + (prepend ? ' new' : '');
+  const typeLabel = ev.type === 'critical' ? 'CRÍTICO' : ev.type === 'warning' ? 'ALERTA' : 'INFO';
+  item.innerHTML = `
+    <div class="event-header">
+      <div class="event-type type-${ev.type}">${typeLabel}</div>
+      <div class="event-time">${ev.time}</div>
+    </div>
+    <div class="event-desc">${ev.text}</div>
+    <div class="event-coords">ID: ${ev.id} // ${ev.coords}</div>`;
+  item.onclick = () => {
+    const edata = enemies.find(e => e.id === ev.id);
+    if (edata) { map.panTo([edata.lat, edata.lng]); showTarget(edata); }
+  };
+  if (prepend) logEl.prepend(item);
+  else logEl.appendChild(item);
+}
+
+initialEvents.forEach(ev => addEvent(ev));
+
+// Live events
+const liveEvents = [
+  { type: 'critical', text: 'Novo movimento de tropa detectado — Setor Norte', id: 'EIN-001', coords: '-12.5°, -45.3°' },
+  { type: 'warning',  text: 'Aeronave muda de rota — Vetor suspeito', id: 'EIN-008', coords: '-10.2°, -37.5°' },
+  { type: 'critical', text: 'Aceleração de coluna blindada registrada', id: 'EIN-002', coords: '-20.1°, -44.8°' },
+  { type: 'info',     text: 'Sinal de comunicação inimigo interceptado', id: 'EIN-005', coords: '-3.7°, -60.1°' },
+  { type: 'warning',  text: 'Embarcação naval altera curso — Litoral', id: 'EIN-004', coords: '-25.3°, -48.6°' },
+];
+
+let liveIdx = 0;
+setInterval(() => {
+  const ev = { ...liveEvents[liveIdx % liveEvents.length] };
+  ev.time = new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+  addEvent(ev, true);
+  newCount++;
+  document.getElementById('new-count').textContent = newCount + ' NOVOS';
+  liveIdx++;
+}, 7000);
+
+// ── TARGET PANEL ──
+function showTarget(e) {
+  const color = e.threat === 'critical' ? 'red' : e.threat === 'warning' ? 'amber' : 'green';
+  const threatLabel = e.threat === 'critical' ? 'CRÍTICO' : e.threat === 'warning' ? 'ALERTA' : 'MONITORADO';
+  document.getElementById('tp-body').innerHTML = `
+    <div class="tp-row"><span>ID</span><span class="tp-val">${e.id}</span></div>
+    <div class="tp-row"><span>TIPO</span><span class="tp-val">${e.type}</span></div>
+    <div class="tp-row"><span>AMEAÇA</span><span class="tp-val ${color}">${threatLabel}</span></div>
+    <div class="tp-row"><span>EFETIVO</span><span class="tp-val">${e.qty} UNID.</span></div>
+    <div class="tp-row"><span>VELOCIDADE</span><span class="tp-val">${e.speed} ${e.type === 'AÉREO' ? 'km/h' : e.type === 'VEICULO' ? 'km/h' : 'km/h'}</span></div>
+    <div class="tp-row"><span>RUMO</span><span class="tp-val">${e.heading}</span></div>
+    <div class="tp-row"><span>STATUS</span><span class="tp-val ${color}">${e.status}</span></div>
+    <div class="tp-row"><span>LAT/LNG</span><span class="tp-val">${e.lat.toFixed(3)}°, ${e.lng.toFixed(3)}°</span></div>
+  `;
+  document.getElementById('target-panel').classList.add('visible');
+}
+
+function closeTarget() {
+  document.getElementById('target-panel').classList.remove('visible');
+}
+
+// ── FILTER ──
+function toggleFilter(btn, type) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  Object.values(markers).forEach(({ marker, data }) => {
+    if (type === 'all' || data.type.toLowerCase() === type) {
+      map.addLayer(marker);
+    } else {
+      map.removeLayer(marker);
+    }
+  });
+}
+
+// ── NEUTRAL COUNT (increments slowly) ──
+let neutralized = 0;
+setInterval(() => {
+  if (Math.random() < 0.3) {
+    neutralized++;
+    document.getElementById('cnt-neutralized').textContent = neutralized;
+  }
+}, 12000);
+</script>
+</body>
+</html>

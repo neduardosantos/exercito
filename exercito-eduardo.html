@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXÉRCITO DO EDUARDO — SISTEMA INTEGRADO DE DEFESA</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff41;
+    --green-dim: #00a82b;
+    --green-dark: #003310;
+    --amber: #ffb400;
+    --red: #ff2200;
+    --bg: #020d04;
+    --panel: rgba(0,255,65,0.04);
+    --border: rgba(0,255,65,0.25);
+    --border-strong: rgba(0,255,65,0.6);
+    --text: #b8ffcb;
+    --text-dim: #4d8a5a;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* SCANLINE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* NOISE TEXTURE */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    background: rgba(2, 13, 4, 0.95);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    backdrop-filter: blur(10px);
+  }
+
+  .logo-block {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .logo-shield {
+    width: 44px;
+    height: 44px;
+    position: relative;
+  }
+
+  .logo-shield svg { width: 100%; height: 100%; }
+
+  .logo-text h1 {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--green);
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .logo-text span {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+  }
+
+  nav {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  nav a {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    position: relative;
+  }
+
+  nav a::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 0; right: 0;
+    height: 1px;
+    background: var(--green);
+    transform: scaleX(0);
+    transition: transform 0.2s;
+  }
+
+  nav a:hover { color: var(--green); }
+  nav a:hover::after { transform: scaleX(1); }
+
+  @keyframes nav-alert {
+    0%,100% { border-color: rgba(255,34,0,0.4); color: var(--red); }
+    50% { border-color: rgba(255,34,0,0.9); color: #ff6644; }
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--green);
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse-dot 1.5s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,255,65,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(0,255,65,0); }
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 2rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,65,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,65,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: grid-shift 20s linear infinite;
+  }
+
+  @keyframes grid-shift {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(40px); }
+  }
+
+  .hero-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 30%, var(--bg) 80%);
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    max-width: 900px;
+  }
+
+  .hero-tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .hero-tag::before, .hero-tag::after {
+    content: '';
+    flex: 0 0 40px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    line-height: 0.95;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .hero-title .line1 { color: var(--green); display: block; }
+  .hero-title .line2 {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(0,255,65,0.4);
+    display: block;
+    font-size: 0.6em;
+    letter-spacing: 0.25em;
+  }
+
+  .hero-subtitle {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 3rem;
+    line-height: 2;
+  }
+
+  .hero-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    border: 1px solid var(--green);
+    background: rgba(0,255,65,0.1);
+    color: var(--green);
+    cursor: pointer;
+    transition: all 0.2s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-primary:hover {
+    background: rgba(0,255,65,0.2);
+    box-shadow: 0 0 20px rgba(0,255,65,0.3);
+  }
+
+  .btn-secondary {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    border: 1px solid var(--text-dim);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-secondary:hover { border-color: var(--green); color: var(--green); }
+
+  /* SCROLLING TICKER */
+  .ticker {
+    background: rgba(0,255,65,0.06);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    padding: 8px 0;
+    white-space: nowrap;
+  }
+
+  .ticker-inner {
+    display: inline-block;
+    animation: ticker-scroll 30s linear infinite;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--green-dim);
+  }
+
+  .ticker-inner span { margin: 0 3rem; color: var(--text-dim); }
+  .ticker-inner .sep { color: var(--green); margin: 0 1rem; }
+
+  @keyframes ticker-scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* MAIN SECTIONS */
+  main { padding-top: 64px; }
+
+  section {
+    padding: 6rem 2rem;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .section-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+  }
+
+  .section-line {
+    flex: 0 0 60px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+
+  /* RADAR SECTION */
+  .radar-section {
+    background: rgba(0,255,65,0.02);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 6rem 2rem;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .radar-grid {
+    max-width: 1300px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  .radar-canvas-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+  }
+
+  #radarCanvas {
+    border-radius: 50%;
+    border: 2px solid rgba(0,255,65,0.3);
+    box-shadow: 0 0 40px rgba(0,255,65,0.1), inset 0 0 40px rgba(0,0,0,0.5);
+  }
+
+  .radar-info h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 1rem;
+  }
+
+  .radar-info p {
+    font-size: 15px;
+    font-weight: 300;
+    line-height: 1.8;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+  }
+
+  .radar-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  .stat-box {
+    border: 1px solid var(--border);
+    padding: 1rem;
+    position: relative;
+    background: var(--panel);
+  }
+
+  .stat-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 30%;
+    height: 2px;
+    background: var(--green);
+  }
+
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .op-card {
+    background: var(--bg);
+    padding: 2rem;
+    transition: background 0.3s;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+  }
+
+  .op-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--green);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s;
+  }
+
+  .op-card:hover { background: rgba(0,255,65,0.04); }
+  .op-card:hover::after { transform: scaleX(1); }
+
+  .card-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-icon svg { width: 100%; height: 100%; }
+
+  .card-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--green);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .card-body {
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.9;
+    color: var(--text-dim);
+  }
+
+  .card-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--green);
+    text-transform: uppercase;
+  }
+
+  .card-status-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse-dot 2s infinite;
+  }
+
+  /* MAP SECTION */
+  .map-section {
+    padding: 6rem 2rem;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+
+  .map-container {
+    position: relative;
+    background: rgba(0,255,65,0.02);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  #troopMap {
+    display: block;
+    width: 100%;
+  }
+
+  .map-overlay-text {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-align: right;
+  }
+
+  .map-legend {
+    display: flex;
+    gap: 2rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    background: rgba(0,255,65,0.02);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  /* INTEL SECTION */
+  .intel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .intel-panel {
+    background: var(--bg);
+    padding: 2rem;
+  }
+
+  .intel-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .intel-panel-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--green);
+    text-transform: uppercase;
+  }
+
+  .intel-badge {
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border: 1px solid;
+  }
+
+  .badge-classified { border-color: var(--red); color: var(--red); }
+  .badge-active { border-color: var(--green); color: var(--green); }
+  .badge-amber { border-color: var(--amber); color: var(--amber); }
+
+  .log-item {
+    display: flex;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgba(0,255,65,0.06);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .log-time { color: var(--text-dim); min-width: 50px; }
+  .log-text { color: var(--text); flex: 1; }
+  .log-code { color: var(--green); }
+
+  .progress-bar-wrap { margin: 1rem 0; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: rgba(0,255,65,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    position: relative;
+    transition: width 2s ease;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: -1px;
+    width: 4px; height: 5px;
+    background: #fff;
+    opacity: 0.8;
+  }
+
+  /* TERMINAL */
+  .terminal-section {
+    background: rgba(0,255,65,0.02);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 4rem 2rem;
+  }
+
+  .terminal-wrap {
+    max-width: 800px;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+    background: #010801;
+  }
+
+  .terminal-bar {
+    background: rgba(0,255,65,0.08);
+    padding: 8px 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .terminal-bar-title {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+  }
+
+  .terminal-controls { display: flex; gap: 6px; }
+  .tc { width: 10px; height: 10px; border-radius: 50%; }
+  .tc1 { background: #ff5f57; }
+  .tc2 { background: #ffbd2e; }
+  .tc3 { background: #28ca41; }
+
+  .terminal-body {
+    padding: 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 2;
+    color: var(--green);
+    min-height: 300px;
+  }
+
+  .t-prompt { color: var(--text-dim); }
+  .t-cmd { color: var(--green); }
+  .t-output { color: rgba(0,255,65,0.6); }
+  .t-cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--green);
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 2rem;
+    text-align: center;
+  }
+
+  .footer-inner {
+    max-width: 1300px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .footer-text {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    line-height: 2;
+  }
+
+  .footer-text.right { text-align: right; }
+
+  .footer-logo {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--green);
+    text-align: center;
+  }
+
+  /* GLITCH ANIMATION */
+  @keyframes glitch {
+    0% { clip-path: inset(20% 0 60% 0); transform: translate(-2px, 0); }
+    20% { clip-path: inset(60% 0 10% 0); transform: translate(2px, 0); }
+    40% { clip-path: inset(40% 0 40% 0); transform: translate(-1px, 0); }
+    60% { clip-path: inset(80% 0 5% 0); transform: translate(1px, 0); }
+    80% { clip-path: inset(10% 0 70% 0); transform: translate(-2px, 0); }
+    100% { clip-path: inset(20% 0 60% 0); transform: translate(0, 0); }
+  }
+
+  .glitch-wrap { position: relative; display: inline-block; }
+
+  .glitch-wrap::before,
+  .glitch-wrap::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+  }
+
+  .glitch-wrap::before {
+    color: #ff2200;
+    animation: glitch 3s infinite;
+    animation-delay: 0.5s;
+    opacity: 0.5;
+  }
+
+  .glitch-wrap::after {
+    color: #00aaff;
+    animation: glitch 3s infinite reverse;
+    animation-delay: 1s;
+    opacity: 0.4;
+  }
+
+  /* FLICKER */
+  @keyframes flicker {
+    0%, 96%, 100% { opacity: 1; }
+    97% { opacity: 0.6; }
+    98% { opacity: 0.9; }
+    99% { opacity: 0.5; }
+  }
+
+  .hero-title { animation: flicker 8s infinite; }
+
+  /* ANIMATED COUNTER */
+  .count-up { display: inline-block; }
+
+  /* MOBILE */
+  @media (max-width: 768px) {
+    nav { display: none; }
+    .radar-grid { grid-template-columns: 1fr; }
+    .intel-grid { grid-template-columns: 1fr; }
+    .footer-inner { grid-template-columns: 1fr; text-align: center; }
+    .footer-text.right { text-align: center; }
+    .hero-title { font-size: 2.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-block">
+    <div class="logo-shield">
+      <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 2L38 10V24C38 33 30 40 22 43C14 40 6 33 6 24V10L22 2Z" stroke="#00ff41" stroke-width="1.5" fill="rgba(0,255,65,0.06)"/>
+        <path d="M22 8L32 14V23C32 29 27.5 34 22 36C16.5 34 12 29 12 23V14L22 8Z" stroke="rgba(0,255,65,0.3)" stroke-width="0.5" fill="none"/>
+        <text x="22" y="27" text-anchor="middle" font-family="'Orbitron'" font-size="9" fill="#00ff41" font-weight="700">EE</text>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <h1>Exército do Eduardo</h1>
+      <span>SISTEMA INTEGRADO DE DEFESA // CLASSIFICADO</span>
+    </div>
+  </div>
+  <nav>
+    <a href="#tropas">Tropas</a>
+    <a href="#radar">Radares</a>
+    <a href="#inteligencia">Inteligência</a>
+    <a href="#operacoes">Operações</a>
+    <a href="vigilancia.html" style="color:var(--red);border:1px solid rgba(255,34,0,0.4);padding:4px 10px;animation:nav-alert 1.5s infinite;">⬡ VIGILÂNCIA</a>
+  </nav>
+  <div class="status-badge">
+    <div class="status-dot"></div>
+    SISTEMA ATIVO
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-vignette"></div>
+  <div class="hero-content">
+    <div class="hero-tag">CLASSIFICADO // SOBERANIA NACIONAL // PRONTIDÃO TOTAL</div>
+    <h2 class="hero-title">
+      <span class="line1 glitch-wrap" data-text="EXÉRCITO DO">EXÉRCITO DO</span>
+      <span class="line2">EDUARDO</span>
+    </h2>
+    <p class="hero-subtitle">
+      SISTEMA INTEGRADO DE MONITORAMENTO, DEFESA E MOBILIZAÇÃO<br>
+      PROTEÇÃO DO TERRITÓRIO EM TEMPO INTEGRAL // COMANDO E CONTROLE DISTRIBUÍDO
+    </p>
+    <div class="hero-buttons">
+      <a href="#operacoes" class="btn-primary">ACESSAR OPERAÇÕES</a>
+      <a href="vigilancia.html" class="btn-primary" style="border-color:var(--red);color:var(--red);background:rgba(255,34,0,0.1);">⬡ SATÉLITE AO VIVO</a>
+      <a href="#radar" class="btn-secondary">VER RADARES</a>
+    </div>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner" id="ticker-content">
+    <span>ALERTA OPERACIONAL</span><span class="sep">///</span>
+    <span>SETOR NORTE: PATRULHA EM ANDAMENTO</span><span class="sep">///</span>
+    <span>RADAR 04: CONTATO IDENTIFICADO — NEUTRALIZADO</span><span class="sep">///</span>
+    <span>TROPAS 2ª BGD: REPOSICIONAMENTO CONCLUÍDO</span><span class="sep">///</span>
+    <span>INTELIGÊNCIA: ANÁLISE DE RISCO ATUALIZADA 07:42</span><span class="sep">///</span>
+    <span>CIBERDEFESA: INTRUSÃO BLOQUEADA // SISTEMA SEGURO</span><span class="sep">///</span>
+    <span>FRONTEIRA SUL: VIGILÂNCIA REFORÇADA — NÍVEL BETA</span><span class="sep">///</span>
+    <span>ALERTA OPERACIONAL</span><span class="sep">///</span>
+    <span>SETOR NORTE: PATRULHA EM ANDAMENTO</span><span class="sep">///</span>
+    <span>RADAR 04: CONTATO IDENTIFICADO — NEUTRALIZADO</span><span class="sep">///</span>
+    <span>TROPAS 2ª BGD: REPOSICIONAMENTO CONCLUÍDO</span><span class="sep">///</span>
+    <span>INTELIGÊNCIA: ANÁLISE DE RISCO ATUALIZADA 07:42</span><span class="sep">///</span>
+    <span>CIBERDEFESA: INTRUSÃO BLOQUEADA // SISTEMA SEGURO</span><span class="sep">///</span>
+    <span>FRONTEIRA SUL: VIGILÂNCIA REFORÇADA — NÍVEL BETA</span><span class="sep">///</span>
+  </div>
+</div>
+
+<main>
+
+<!-- TROPAS SECTION -->
+<section id="tropas">
+  <div class="section-header">
+    <div class="section-num">01</div>
+    <div class="section-line"></div>
+    <h2 class="section-title">Movimentação de Tropas</h2>
+  </div>
+
+  <!-- MAP -->
+  <div class="map-section" style="padding: 0; margin-bottom: 3rem;">
+    <div class="map-container">
+      <canvas id="troopMap" height="400"></canvas>
+      <div class="map-overlay-text">
+        <div style="font-size:8px; color:var(--green);">MAPA OPERACIONAL // TEMPO REAL</div>
+        <div id="mapTime" style="margin-top:4px;"></div>
+      </div>
+    </div>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#00ff41;"></div>Tropa Ativa</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ffb400;"></div>Em Deslocamento</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ff2200;"></div>Zona de Alerta</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00aaff; opacity:0.7;"></div>Ponto Estratégico</div>
+    </div>
+  </div>
+
+  <div class="cards-grid">
+    <div class="op-card">
+      <div class="card-icon">
+        <svg viewBox="0 0 48 48" fill="none">
+          <rect x="4" y="20" width="14" height="10" stroke="#00ff41" stroke-width="1.5"/>
+          <rect x="30" y="20" width="14" height="10" stroke="#00ff41" stroke-width="1.5"/>
+          <line x1="18" y1="25" x2="30" y2="25" stroke="#00ff41" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <circle cx="11" cy="25" r="3" fill="rgba(0,255,65,0.2)" stroke="#00ff41" stroke-width="1"/>
+          <circle cx="37" cy="25" r="3" fill="rgba(0,255,65,0.2)" stroke="#00ff41" stroke-width="1"/>
+          <polyline points="26,21 30,25 26,29" stroke="#00ff41" stroke-width="1.5" fill="none"/>
+          <rect x="16" y="12" width="16" height="8" stroke="rgba(0,255,65,0.4)" stroke-width="1" stroke-dasharray="2 2"/>
+        </svg>
+      </div>
+      <div class="card-tag">Logística Avançada</div>
+      <div class="card-title">Deslocamento Terrestre</div>
+      <div class="card-body">Planejamento baseado em doutrina moderna com meios de transporte terrestres, aéreos e fluviais. Exercícios e deslocamentos contínuos garantem prontidão em qualquer região.</div>
+      <div class="card-status"><div class="card-status-dot"></div>OPERACIONAL — 24/7</div>
+    </div>
+
+    <div class="op-card">
+      <div class="card-icon">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M24 8 L40 36 H8 Z" stroke="#00ff41" stroke-width="1.5" fill="rgba(0,255,65,0.06)"/>
+          <path d="M24 16 L33 32 H15 Z" stroke="rgba(0,255,65,0.3)" stroke-width="0.5" fill="none"/>
+          <line x1="24" y1="8" x2="24" y2="40" stroke="rgba(0,255,65,0.2)" stroke-width="0.5" stroke-dasharray="2 2"/>
+          <circle cx="24" cy="24" r="2" fill="#00ff41"/>
+        </svg>
+      </div>
+      <div class="card-tag">Cobertura Aérea</div>
+      <div class="card-title">Apoio de Aviação</div>
+      <div class="card-body">Integração com plataformas aéreas para transporte estratégico, reconhecimento e suporte logístico em operações de grande envergadura.</div>
+      <div class="card-status"><div class="card-status-dot"></div>MISSÕES EM CURSO</div>
+    </div>
+
+    <div class="op-card">
+      <div class="card-icon">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M8 32 Q24 20 40 32" stroke="#00ff41" stroke-width="1.5" fill="none"/>
+          <path d="M12 36 Q24 26 36 36" stroke="rgba(0,255,65,0.4)" stroke-width="0.8" fill="none"/>
+          <rect x="20" y="32" width="8" height="8" stroke="#00ff41" stroke-width="1.5" rx="1"/>
+          <line x1="24" y1="28" x2="24" y2="32" stroke="#00ff41" stroke-width="1.5"/>
+          <circle cx="8" cy="32" r="2" fill="var(--amber)"/>
+          <circle cx="40" cy="32" r="2" fill="var(--amber)"/>
+        </svg>
+      </div>
+      <div class="card-tag">Operações Fluviais</div>
+      <div class="card-title">Mobilidade Aquática</div>
+      <div class="card-body">Capacidade fluvial amplia alcance estratégico em regiões de difícil acesso. Embarcações especializadas asseguram projeção de força e patrulha de hidrovias.</div>
+      <div class="card-status"><div class="card-status-dot"></div>PATRULHA ATIVA</div>
+    </div>
+  </div>
+</section>
+
+<!-- RADAR SECTION -->
+<div class="radar-section" id="radar">
+  <div class="radar-grid">
+    <div class="radar-canvas-wrap">
+      <canvas id="radarCanvas" width="380" height="380"></canvas>
+    </div>
+    <div class="radar-info">
+      <div class="section-header" style="margin-bottom: 1.5rem;">
+        <div class="section-num">02</div>
+        <div class="section-line"></div>
+        <h2 class="section-title" style="font-size:1.2rem;">Vigilância por Radar</h2>
+      </div>
+      <p>Sistema de vigilância com radares de longo e médio alcance, sensores terrestres e integração com plataformas aéreas. Monitoramento de fronteiras, áreas sensíveis e pontos estratégicos em tempo real.</p>
+      <p style="margin-bottom:0;">Operação conjunta com outras Forças e órgãos governamentais, ampliando a consciência situacional nacional.</p>
+
+      <div class="radar-stats">
+        <div class="stat-box">
+          <div class="stat-num"><span class="count-up" data-target="847">0</span></div>
+          <div class="stat-label">Km de Cobertura</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num"><span class="count-up" data-target="24">0</span></div>
+          <div class="stat-label">Radares Ativos</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num"><span class="count-up" data-target="98">0</span>%</div>
+          <div class="stat-label">Uptime Sistema</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num"><span class="count-up" data-target="3">0</span></div>
+          <div class="stat-label">Alertas Hoje</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INTEL SECTION -->
+<section id="inteligencia">
+  <div class="section-header">
+    <div class="section-num">03</div>
+    <div class="section-line"></div>
+    <h2 class="section-title">Inteligência Militar</h2>
+  </div>
+
+  <div class="intel-grid">
+    <!-- Log Panel -->
+    <div class="intel-panel">
+      <div class="intel-panel-header">
+        <div class="intel-panel-title">LOG DE ATIVIDADES // TEMPO REAL</div>
+        <div class="intel-badge badge-active">LIVE</div>
+      </div>
+      <div id="intel-log">
+        <div class="log-item"><span class="log-time">07:03</span><span class="log-text">Análise de risco — Setor Bravo</span><span class="log-code">OK</span></div>
+        <div class="log-item"><span class="log-time">07:18</span><span class="log-text">Coleta de dados SIGINT concluída</span><span class="log-code">OK</span></div>
+        <div class="log-item"><span class="log-time">07:34</span><span class="log-text">Atualização de inteligência territorial</span><span class="log-code">OK</span></div>
+        <div class="log-item"><span class="log-time">07:42</span><span class="log-text">Relatório de fronteira Sul emitido</span><span class="log-code">OK</span></div>
+        <div class="log-item"><span class="log-time">07:55</span><span class="log-text">ALERTA: Atividade não identificada — Ponto 7</span><span class="log-code" style="color:var(--amber);">ALT</span></div>
+        <div class="log-item"><span class="log-time">08:02</span><span class="log-text">Verificação em curso — Ponto 7</span><span class="log-code" style="color:var(--amber);">PND</span></div>
+        <div class="log-item"><span class="log-time">08:11</span><span class="log-text">Ponto 7 — Neutralizado, área segura</span><span class="log-code">OK</span></div>
+        <div class="log-item" id="live-log"><span class="log-time" id="live-time">--:--</span><span class="log-text" id="live-text">Aguardando evento...</span><span class="log-code" id="live-code">—</span></div>
+      </div>
+    </div>
+
+    <!-- Progress / Readiness Panel -->
+    <div class="intel-panel">
+      <div class="intel-panel-header">
+        <div class="intel-panel-title">PRONTIDÃO OPERACIONAL</div>
+        <div class="intel-badge badge-classified">RESTRITO</div>
+      </div>
+
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Inteligência de Sinais</span><span>92%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%" data-width="92%"></div></div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Análise Territorial</span><span>87%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%" data-width="87%"></div></div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Ciberdefesa</span><span>99%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%" data-width="99%"></div></div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Proteção de Infraestrutura</span><span>95%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%" data-width="95%"></div></div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Apoio à Decisão</span><span>88%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%" data-width="88%"></div></div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label"><span>Capacitação de Pessoal</span><span>94%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%" data-width="94%"></div></div>
+      </div>
+
+      <div style="margin-top:2rem; padding-top:1.5rem; border-top:1px solid var(--border);">
+        <div class="intel-panel-title" style="margin-bottom:1rem;">FONTES DE INTELIGÊNCIA</div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <span class="intel-badge badge-active" style="padding:5px 12px;">HUMINT</span>
+          <span class="intel-badge badge-active" style="padding:5px 12px;">SIGINT</span>
+          <span class="intel-badge badge-active" style="padding:5px 12px;">IMINT</span>
+          <span class="intel-badge badge-amber" style="padding:5px 12px;">MASINT</span>
+          <span class="intel-badge badge-active" style="padding:5px 12px;">OSINT</span>
+          <span class="intel-badge badge-active" style="padding:5px 12px;">CYBER</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OPERAÇÕES SECTION -->
+<section id="operacoes" style="padding-bottom: 2rem;">
+  <div class="section-header">
+    <div class="section-num">04</div>
+    <div class="section-line"></div>
+    <h2 class="section-title">Detalhes Operacionais</h2>
+  </div>
+
+  <div class="cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+    <div class="op-card">
+      <div class="card-tag">Comando e Controle</div>
+      <div class="card-title">C2 Distribuído</div>
+      <div class="card-body">Centros distribuídos estrategicamente garantem coordenação e resposta a diferentes cenários operacionais simultaneamente.</div>
+      <div class="card-status"><div class="card-status-dot"></div>ATIVO</div>
+    </div>
+    <div class="op-card">
+      <div class="card-tag">Inovação</div>
+      <div class="card-title">Tecnologia Avançada</div>
+      <div class="card-body">Investimento contínuo em inovação tecnológica, sistemas autônomos e integração de plataformas digitais para operações modernas.</div>
+      <div class="card-status"><div class="card-status-dot"></div>EM DESENVOLVIMENTO</div>
+    </div>
+    <div class="op-card">
+      <div class="card-tag">Ciberdefesa</div>
+      <div class="card-title">Domínio Cibernético</div>
+      <div class="card-body">Proteção de infraestruturas críticas no espaço cibernético. Monitoramento e resposta a ameaças digitais em tempo real.</div>
+      <div class="card-status"><div class="card-status-dot"></div>DEFESA ATIVA</div>
+    </div>
+    <div class="op-card">
+      <div class="card-tag">Capacitação</div>
+      <div class="card-title">Formação de Pessoal</div>
+      <div class="card-body">Treinamento contínuo alinhado às melhores práticas internacionais, garantindo operadores qualificados para todos os cenários.</div>
+      <div class="card-status"><div class="card-status-dot"></div>PROGRAMA ATIVO</div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMINAL SECTION -->
+<div class="terminal-section">
+  <div class="terminal-wrap">
+    <div class="terminal-bar">
+      <div class="terminal-controls">
+        <div class="tc tc1"></div>
+        <div class="tc tc2"></div>
+        <div class="tc tc3"></div>
+      </div>
+      <div class="terminal-bar-title">TERMINAL — SISTEMA OPERACIONAL EDE v4.2.1 // ACESSO CLASSIFICADO</div>
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--green);">CRIPTOGRAFADO</div>
+    </div>
+    <div class="terminal-body" id="terminal-body">
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-text">
+      EXÉRCITO DO EDUARDO<br>
+      SISTEMA INTEGRADO DE DEFESA<br>
+      TODOS OS DIREITOS RESERVADOS © 2025
+    </div>
+    <div class="footer-logo">
+      <svg viewBox="0 0 60 60" width="60" height="60" fill="none">
+        <path d="M30 4L52 16V34C52 46 42 56 30 60C18 56 8 46 8 34V16L30 4Z" stroke="rgba(0,255,65,0.4)" stroke-width="1" fill="rgba(0,255,65,0.05)"/>
+        <text x="30" y="36" text-anchor="middle" font-family="'Orbitron'" font-size="12" fill="#00ff41" font-weight="700">EDE</text>
+      </svg>
+    </div>
+    <div class="footer-text right">
+      CLASSIFICAÇÃO: RESTRITO<br>
+      PROTOCOLO: EDE-7721-ALFA<br>
+      STATUS: <span style="color:var(--green);">ONLINE // SEGURO</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ===== RADAR =====
+const radarCanvas = document.getElementById('radarCanvas');
+const rctx = radarCanvas.getContext('2d');
+const CX = 190, CY = 190, R = 175;
+let radarAngle = 0;
+const blips = [];
+
+function randomBlip() {
+  const angle = Math.random() * Math.PI * 2;
+  const dist = (0.2 + Math.random() * 0.75) * R;
+  return { x: CX + Math.cos(angle) * dist, y: CY + Math.sin(angle) * dist, alpha: 1, size: 2 + Math.random() * 2, type: Math.random() > 0.7 ? 'alert' : 'normal' };
+}
+
+for (let i = 0; i < 8; i++) blips.push(randomBlip());
+
+function drawRadar() {
+  rctx.clearRect(0, 0, 380, 380);
+
+  // BG
+  rctx.fillStyle = '#010a03';
+  rctx.beginPath();
+  rctx.arc(CX, CY, R, 0, Math.PI * 2);
+  rctx.fill();
+
+  // Rings
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    rctx.beginPath();
+    rctx.arc(CX, CY, R * f, 0, Math.PI * 2);
+    rctx.strokeStyle = 'rgba(0,255,65,0.15)';
+    rctx.lineWidth = 0.5;
+    rctx.stroke();
+  });
+
+  // Cross lines
+  rctx.strokeStyle = 'rgba(0,255,65,0.1)';
+  rctx.lineWidth = 0.5;
+  [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4].forEach(a => {
+    rctx.beginPath();
+    rctx.moveTo(CX + Math.cos(a) * R, CY + Math.sin(a) * R);
+    rctx.lineTo(CX - Math.cos(a) * R, CY - Math.sin(a) * R);
+    rctx.stroke();
+  });
+
+  // Sweep trail
+  const sweepGrad = rctx.createConicalGradient ? null : null;
+  for (let i = 0; i < 60; i++) {
+    const trailAngle = radarAngle - (i * Math.PI) / 90;
+    const alpha = (60 - i) / 60 * 0.25;
+    rctx.beginPath();
+    rctx.moveTo(CX, CY);
+    rctx.arc(CX, CY, R, trailAngle, trailAngle + Math.PI / 90);
+    rctx.fillStyle = `rgba(0,255,65,${alpha})`;
+    rctx.fill();
+  }
+
+  // Sweep line
+  rctx.beginPath();
+  rctx.moveTo(CX, CY);
+  rctx.lineTo(CX + Math.cos(radarAngle) * R, CY + Math.sin(radarAngle) * R);
+  rctx.strokeStyle = 'rgba(0,255,65,0.9)';
+  rctx.lineWidth = 1.5;
+  rctx.stroke();
+
+  // Blips
+  blips.forEach(b => {
+    const blipAngle = Math.atan2(b.y - CY, b.x - CX);
+    let diff = radarAngle - blipAngle;
+    while (diff < 0) diff += Math.PI * 2;
+    while (diff > Math.PI * 2) diff -= Math.PI * 2;
+    if (diff < 0.15) b.alpha = 1;
+    b.alpha = Math.max(0.05, b.alpha - 0.003);
+
+    const color = b.type === 'alert' ? `rgba(255,180,0,${b.alpha})` : `rgba(0,255,65,${b.alpha})`;
+    rctx.beginPath();
+    rctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+    rctx.fillStyle = color;
+    rctx.fill();
+
+    if (b.alpha > 0.5) {
+      rctx.beginPath();
+      rctx.arc(b.x, b.y, b.size + 4, 0, Math.PI * 2);
+      rctx.strokeStyle = color;
+      rctx.lineWidth = 0.5;
+      rctx.stroke();
+    }
+  });
+
+  // Center dot
+  rctx.beginPath();
+  rctx.arc(CX, CY, 3, 0, Math.PI * 2);
+  rctx.fillStyle = '#00ff41';
+  rctx.fill();
+
+  // Range labels
+  rctx.font = '8px "Share Tech Mono"';
+  rctx.fillStyle = 'rgba(0,255,65,0.4)';
+  rctx.fillText('250km', CX + R * 0.25 + 4, CY - 3);
+  rctx.fillText('500km', CX + R * 0.5 + 4, CY - 3);
+  rctx.fillText('750km', CX + R * 0.75 + 4, CY - 3);
+
+  radarAngle += 0.025;
+  if (radarAngle > Math.PI * 2) { radarAngle -= Math.PI * 2; }
+  requestAnimationFrame(drawRadar);
+}
+drawRadar();
+
+// ===== TROOP MAP =====
+const mapCanvas = document.getElementById('troopMap');
+const mctx = mapCanvas.getContext('2d');
+
+function resizeMap() {
+  mapCanvas.width = mapCanvas.parentElement.offsetWidth;
+}
+resizeMap();
+window.addEventListener('resize', resizeMap);
+
+const troops = [];
+const basePoints = [
+  { x: 0.15, y: 0.3, label: 'BASE NORTE', color: '#00ff41' },
+  { x: 0.5, y: 0.5, label: 'CMDO CENTRAL', color: '#00aaff' },
+  { x: 0.8, y: 0.7, label: 'BASE LESTE', color: '#00ff41' },
+  { x: 0.25, y: 0.75, label: 'BASE SUL', color: '#00ff41' },
+  { x: 0.65, y: 0.25, label: 'RADAR NE', color: '#00aaff' },
+];
+
+const troopUnits = Array.from({ length: 12 }, () => ({
+  x: Math.random(), y: Math.random(),
+  vx: (Math.random() - 0.5) * 0.0008,
+  vy: (Math.random() - 0.5) * 0.0008,
+  color: Math.random() > 0.3 ? '#00ff41' : '#ffb400',
+  size: 3 + Math.random() * 2,
+  trail: []
+}));
+
+const alertZones = [
+  { x: 0.7, y: 0.4, r: 0.08 },
+  { x: 0.3, y: 0.6, r: 0.06 },
+];
+
+let mapFrame = 0;
+
+function drawMap() {
+  const W = mapCanvas.width, H = 400;
+  mctx.clearRect(0, 0, W, H);
+
+  // BG
+  mctx.fillStyle = '#020d04';
+  mctx.fillRect(0, 0, W, H);
+
+  // Grid
+  mctx.strokeStyle = 'rgba(0,255,65,0.05)';
+  mctx.lineWidth = 0.5;
+  for (let x = 0; x < W; x += 40) {
+    mctx.beginPath(); mctx.moveTo(x, 0); mctx.lineTo(x, H); mctx.stroke();
+  }
+  for (let y = 0; y < H; y += 40) {
+    mctx.beginPath(); mctx.moveTo(0, y); mctx.lineTo(W, y); mctx.stroke();
+  }
+
+  // Alert zones
+  alertZones.forEach(z => {
+    const pulse = 0.5 + 0.5 * Math.sin(mapFrame * 0.03);
+    mctx.beginPath();
+    mctx.arc(z.x * W, z.y * H, z.r * W * (1 + pulse * 0.2), 0, Math.PI * 2);
+    mctx.strokeStyle = `rgba(255,34,0,${0.3 * pulse})`;
+    mctx.lineWidth = 1;
+    mctx.stroke();
+    mctx.beginPath();
+    mctx.arc(z.x * W, z.y * H, z.r * W, 0, Math.PI * 2);
+    mctx.fillStyle = 'rgba(255,34,0,0.05)';
+    mctx.fill();
+    mctx.font = '8px "Share Tech Mono"';
+    mctx.fillStyle = 'rgba(255,34,0,0.6)';
+    mctx.fillText('ZONA ALERTA', z.x * W - 30, z.y * H + z.r * W + 14);
+  });
+
+  // Lines between bases
+  mctx.setLineDash([4, 8]);
+  mctx.strokeStyle = 'rgba(0,255,65,0.15)';
+  mctx.lineWidth = 0.5;
+  for (let i = 0; i < basePoints.length - 1; i++) {
+    mctx.beginPath();
+    mctx.moveTo(basePoints[i].x * W, basePoints[i].y * H);
+    mctx.lineTo(basePoints[i+1].x * W, basePoints[i+1].y * H);
+    mctx.stroke();
+  }
+  mctx.setLineDash([]);
+
+  // Base points
+  basePoints.forEach(b => {
+    const pulse = 0.5 + 0.5 * Math.sin(mapFrame * 0.04);
+    mctx.beginPath();
+    mctx.arc(b.x * W, b.y * H, 8 + pulse * 3, 0, Math.PI * 2);
+    mctx.strokeStyle = b.color === '#00aaff' ? 'rgba(0,170,255,0.3)' : 'rgba(0,255,65,0.2)';
+    mctx.lineWidth = 1;
+    mctx.stroke();
+    mctx.beginPath();
+    mctx.arc(b.x * W, b.y * H, 5, 0, Math.PI * 2);
+    mctx.fillStyle = b.color;
+    mctx.fill();
+    mctx.font = '8px "Share Tech Mono"';
+    mctx.fillStyle = 'rgba(184,255,203,0.7)';
+    mctx.fillText(b.label, b.x * W + 10, b.y * H + 4);
+  });
+
+  // Troop units
+  troopUnits.forEach(t => {
+    t.x += t.vx; t.y += t.vy;
+    if (t.x < 0.05 || t.x > 0.95) t.vx *= -1;
+    if (t.y < 0.05 || t.y > 0.95) t.vy *= -1;
+    t.trail.push({ x: t.x, y: t.y });
+    if (t.trail.length > 20) t.trail.shift();
+
+    for (let i = 1; i < t.trail.length; i++) {
+      const alpha = (i / t.trail.length) * 0.4;
+      mctx.beginPath();
+      mctx.moveTo(t.trail[i - 1].x * W, t.trail[i - 1].y * H);
+      mctx.lineTo(t.trail[i].x * W, t.trail[i].y * H);
+      mctx.strokeStyle = t.color === '#ffb400' ? `rgba(255,180,0,${alpha})` : `rgba(0,255,65,${alpha})`;
+      mctx.lineWidth = 0.8;
+      mctx.stroke();
+    }
+
+    mctx.beginPath();
+    mctx.rect(t.x * W - t.size, t.y * H - t.size, t.size * 2, t.size * 2);
+    mctx.fillStyle = t.color;
+    mctx.fill();
+  });
+
+  // Coords overlay
+  mctx.font = '9px "Share Tech Mono"';
+  mctx.fillStyle = 'rgba(0,255,65,0.2)';
+  mctx.fillText(`GRID REF: ${Math.floor(mapFrame / 3) % 999}-${Math.floor(mapFrame / 5) % 999}`, 12, H - 12);
+
+  mapFrame++;
+  requestAnimationFrame(drawMap);
+}
+drawMap();
+
+// ===== MAP CLOCK =====
+function updateMapTime() {
+  const now = new Date();
+  document.getElementById('mapTime').textContent =
+    now.toLocaleTimeString('pt-BR') + ' BRT';
+}
+setInterval(updateMapTime, 1000);
+updateMapTime();
+
+// ===== PROGRESS BARS =====
+setTimeout(() => {
+  document.querySelectorAll('.progress-fill').forEach(el => {
+    el.style.width = el.getAttribute('data-width');
+  });
+}, 500);
+
+// ===== COUNT UP =====
+function countUp(el, target, duration) {
+  let start = 0;
+  const step = Math.ceil(target / (duration / 16));
+  const timer = setInterval(() => {
+    start = Math.min(start + step, target);
+    el.textContent = start;
+    if (start >= target) clearInterval(timer);
+  }, 16);
+}
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('.count-up').forEach(el => {
+        countUp(el, parseInt(el.dataset.target), 1500);
+      });
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.3 });
+
+document.querySelectorAll('.radar-stats').forEach(el => observer.observe(el));
+
+// ===== LIVE INTEL LOG =====
+const events = [
+  ['SIGINT', 'Sinal interceptado — Frequência Delta', '---'],
+  ['IMINT', 'Satélite EDE-03 atualiza cobertura Norte', 'OK'],
+  ['CYBER', 'Tentativa de intrusão bloqueada — Firewall 7', 'BLQ'],
+  ['HUMINT', 'Relatório de fonte — Confirmado', 'OK'],
+  ['RADAR', 'Contato aéreo identificado — Código Amigo', 'OK'],
+  ['ALERTA', 'Movimentação suspeita — Setor Alfa', 'ALT'],
+  ['SIGINT', 'Canal criptografado monitorado — Passivo', 'OK'],
+];
+
+let eventIdx = 0;
+setInterval(() => {
+  const ev = events[eventIdx % events.length];
+  const now = new Date();
+  const time = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('live-time').textContent = time;
+  document.getElementById('live-text').textContent = `[${ev[0]}] ${ev[1]}`;
+  const code = document.getElementById('live-code');
+  code.textContent = ev[2];
+  code.style.color = ev[2] === 'OK' ? 'var(--green)' : ev[2] === 'ALT' ? 'var(--amber)' : 'var(--text-dim)';
+  eventIdx++;
+}, 4000);
+
+// ===== TERMINAL =====
+const termLines = [
+  { text: '> boot sistema EDE v4.2.1', delay: 200, type: 'cmd' },
+  { text: 'Iniciando subsistemas de defesa...', delay: 600, type: 'output' },
+  { text: '[OK] Módulo RADAR — online', delay: 900, type: 'output' },
+  { text: '[OK] Módulo INTEL — online', delay: 1200, type: 'output' },
+  { text: '[OK] Módulo C2 — online', delay: 1500, type: 'output' },
+  { text: '[OK] Ciberdefesa — protocolos ativos', delay: 1800, type: 'output' },
+  { text: '> status --all', delay: 2400, type: 'cmd' },
+  { text: 'ESTADO OPERACIONAL: VERDE', delay: 2800, type: 'output' },
+  { text: 'AMEAÇAS DETECTADAS: 0 CRÍTICAS / 1 MONITORADA', delay: 3000, type: 'output' },
+  { text: 'TROPAS EM CAMPO: 847 UNIDADES ATIVAS', delay: 3200, type: 'output' },
+  { text: 'INTEGRIDADE DO SISTEMA: 99.8%', delay: 3400, type: 'output' },
+  { text: '> cifrar sessão --nivel=alfa', delay: 4000, type: 'cmd' },
+  { text: 'Sessão criptografada com chave AES-512-EDE.', delay: 4400, type: 'output' },
+  { text: 'Pronto. Aguardando ordens do Comando.', delay: 4800, type: 'output' },
+];
+
+const termBody = document.getElementById('terminal-body');
+termLines.forEach(line => {
+  setTimeout(() => {
+    const div = document.createElement('div');
+    div.style.fontFamily = 'var(--font-mono)';
+    div.style.fontSize = '12px';
+    div.style.lineHeight = '2';
+    if (line.type === 'cmd') {
+      div.innerHTML = `<span style="color:var(--text-dim)">$</span> <span style="color:var(--green)">${line.text.replace('> ', '')}</span>`;
+    } else {
+      div.innerHTML = `<span style="color:rgba(0,255,65,0.55)">${line.text}</span>`;
+    }
+    termBody.appendChild(div);
+    termBody.scrollTop = termBody.scrollHeight;
+  }, line.delay);
+});
+
+// Blinking cursor at end
+setTimeout(() => {
+  const cur = document.createElement('div');
+  cur.innerHTML = `<span style="color:var(--text-dim)">$</span> <span class="t-cursor"></span>`;
+  cur.style.fontFamily = 'var(--font-mono)';
+  cur.style.fontSize = '12px';
+  cur.style.lineHeight = '2';
+  termBody.appendChild(cur);
+}, 5200);
+</script>
+</body>
+</html>
